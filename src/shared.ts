@@ -146,38 +146,64 @@ export type AsyncReturnValue<
 >[0];
 
 type Callback = (...args: unknown[]) => void;
+const nextMessage =
+  typeof window === "object" && typeof window.postMessage === "function"
+    ? (() => {
+        let queue: Callback[] = [];
+        const id = `${Math.random()}`;
+        window.addEventListener("message", ({ data }) => {
+          if (data === id) {
+            const callbacks = queue;
+            queue = [];
+            for (const cb of callbacks) {
+              cb();
+            }
+          }
+        });
+
+        return (cb: Callback) => {
+          if (queue.push(cb) === 1) {
+            window.postMessage(id, "*");
+          }
+        };
+      })()
+    : (cb: Callback) => setTimeout(cb, 0);
 const tick =
   // Re-implements the same scheduler Marko 4/5/6 is using internally.
   typeof requestAnimationFrame === "function" &&
   typeof MessageChannel === "function"
     ? (cb: Callback) => {
+        if (isFrozen(requestAnimationFrame)) {
+          nextMessage(cb);
+          return;
+        }
+
         requestAnimationFrame(() => {
           const { port1, port2 } = new MessageChannel();
+          // The one `@marko/jest` adds has no `start`, and uses `setTimeout`.
+          if (!("start" in port1) && isFrozen(setTimeout)) {
+            nextMessage(cb);
+            return;
+          }
+
           port1.onmessage = cb;
           port2.postMessage(1);
         });
       }
-    : typeof window === "object" && typeof window.postMessage === "function"
-      ? (() => {
-          let queue: Callback[] = [];
-          const id = `${Math.random()}`;
-          window.addEventListener("message", ({ data }) => {
-            if (data === id) {
-              const callbacks = queue;
-              queue = [];
-              for (const cb of callbacks) {
-                cb();
-              }
-            }
-          });
+    : nextMessage;
 
-          return (cb: Callback) => {
-            if (queue.push(cb) === 1) {
-              window.postMessage(id, "*");
-            }
-          };
-        })()
-      : (cb: Callback) => setTimeout(cb, 0);
+/** Whether a faked timer only runs once the test advances it. */
+function isFrozen(timer: object) {
+  // Modern fake timers have a `clock`, Jest's legacy ones are mock functions.
+  const { clock, _isMockFunction } = timer as {
+    clock?: { tickMode?: { mode: string }; attachedInterval?: unknown };
+    _isMockFunction?: boolean;
+  };
+  if (!clock) return !!_isMockFunction;
+  return clock.tickMode
+    ? clock.tickMode.mode === "manual"
+    : !clock.attachedInterval;
+}
 
 function waitForBatchedUpdates() {
   return new Promise(tick);

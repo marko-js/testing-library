@@ -25,6 +25,32 @@ test("renders interactive content in the document", async () => {
   expect(getByText("Value: 1")).toBeInTheDocument();
 });
 
+test("updates while timers are faked", async () => {
+  // All that Jest fakes of what an update waits on, as jsdom keeps its timers.
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
+  try {
+    const { getByText } = await render(Counter);
+    await fireEvent.click(getByText("Increment"));
+    expect(getByText("Value: 1")).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test.each<Parameters<typeof vi.useFakeTimers>[0]>([
+  { toFake: ["setTimeout"] },
+  { toFake: ["requestAnimationFrame"], shouldAdvanceTime: true },
+])("waits for a frame that comes by itself with %j", async (config) => {
+  vi.useFakeTimers(config);
+  try {
+    const onFrame = vi.fn();
+    await act(() => requestAnimationFrame(onFrame));
+    expect(onFrame).toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("normalizes a rendered containers content", async () => {
   const { container } = await render(Counter);
 
