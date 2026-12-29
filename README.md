@@ -73,6 +73,12 @@ components. It provides light utility functions on top of [`@testing-library/dom
 npm install --save-dev @marko/testing-library
 ```
 
+Server side tests also need [`jsdom`](https://github.com/jsdom/jsdom), which parses the rendered HTML. Any version from 20 up works, as long as your test runner can load it. Jest can't load version 27 or later by default, so use 26 there:
+
+```console
+npm install --save-dev jsdom@26
+```
+
 You may also be interested in installing `jest-dom` so you can use
 [the custom jest matchers](https://github.com/testing-library/jest-dom#readme). Or if using another test runner like [mocha](https://mochajs.org) you could check out [`chai-dom`](https://www.chaijs.com/plugins/chai-dom/).
 
