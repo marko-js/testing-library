@@ -1,5 +1,15 @@
 # Changelog
 
+## 7.0.0
+
+### Major Changes
+
+- [#47](https://github.com/marko-js/testing-library/pull/47) [`322887d`](https://github.com/marko-js/testing-library/commit/322887dbb512e1ad5d984ebb8227b6fc15dfef72) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Make `jsdom` an optional peer dependency, so a project picks the version its test runner can load. Only server side tests use it: a project that has them must now list `jsdom` in its own `devDependencies`.
+
+### Patch Changes
+
+- [#47](https://github.com/marko-js/testing-library/pull/47) [`322887d`](https://github.com/marko-js/testing-library/commit/322887dbb512e1ad5d984ebb8227b6fc15dfef72) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Fix `render`, `rerender` and `fireEvent` never resolving with Jest's fake timers and `@marko/jest` 7. A Tags API template still updates only once the test advances the timers.
+
 ## 6.4.2
 
 ### Patch Changes
